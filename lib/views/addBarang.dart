@@ -1,9 +1,6 @@
-import 'dart:io';
-
-import 'package:flutter/cupertino.dart';
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:numberpicker/numberpicker.dart';
+import 'package:toko_merchandise/controller/barangController.dart';
 
 class HalamanTambahBarang extends StatefulWidget {
   const HalamanTambahBarang({super.key});
@@ -17,207 +14,266 @@ class _HalamanTambahBarangState extends State<HalamanTambahBarang> {
   final TextEditingController namaBarangController = TextEditingController();
   final TextEditingController deskripsiController = TextEditingController();
   final TextEditingController kategoriController = TextEditingController();
+  final TextEditingController hargaController = TextEditingController();
+  final TextEditingController stokController = TextEditingController();
+  
+  final BarangController barangController = BarangController();
+  bool isLoading = false;
 
-  int stok = 1;
-  double harga = 10000.0;
-  String selectedImage = "";
+  List<String> kategoriList = ['Pakaian', 'Aksesoris', 'Alat Tulis', 'Elektronik', 'Lainnya'];
+  String? selectedKategori;
 
-  File? _image;
-
+  @override
+  void initState() {
+    super.initState();
+    hargaController.text = "10000";
+    stokController.text = "1";
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Tambah Barang"),
+        title: Text("Tambah Barang", style: TextStyle(color: Colors.white)),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        iconTheme: IconThemeData(color: Colors.white),
       ),
       body: SingleChildScrollView(
+        padding: EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.all(10.0),
-                child: TextFormField(
-                  controller: namaBarangController,
-                  decoration: InputDecoration(
-                    label: Text("Nama Barang"),
-                    border: OutlineInputBorder()
-                  ),                
-                  validator: (value){
-                    if (value == null || value.isEmpty) {
-                      return "Nama barang tidak boleh kosong";
-                    }
-                  },
+              // Header
+              Container(
+                padding: EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ),
-              SizedBox(height: 10,),
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
+                child: Row(
                   children: [
-                    Text("Harga Barang: Rp $harga",
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w500
+                    Icon(Icons.inventory_2, size: 40, color: Theme.of(context).colorScheme.primary),
+                    SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text("Form Tambah Barang", 
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                          Text("Lengkapi data barang di bawah ini",
+                            style: TextStyle(color: Colors.grey[600])),
+                        ],
                       ),
-                    ),
-                    NumberPicker(
-                      minValue: 10000, 
-                      step: 5000,
-                      maxValue: 100000000000, 
-                      value: harga.toInt(), 
-                      onChanged: (int value){
-                        setState(() {
-                          harga = value.toDouble();
-                        });
-                    
-                      }),
-                  ],
-                ),
-              ),
-              SizedBox(height: 10,),
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  children: [
-                    Text("Stok: $stok",
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w500
-                      ),
-                    ),
-                    NumberPicker(
-                      minValue: 1, 
-                      step: 1,
-                      maxValue: 100000000000, 
-                      value: stok, 
-                      onChanged: (int value){
-                        setState(() {
-                          stok = value;
-                        });
-                    
-                      }),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  children: [
-                    Text("Pilih Gambar Barang",
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w500
-                      ),),
-                    GestureDetector(
-                      onTap: () {
-                        pilihGambar(context);
-                      },
-                      child: Container(
-                        height: 150,
-                        child: _image == null ? 
-                               Image.asset("assets/default-img.jpg") :
-                               Image.file(_image!),
-                    
-                      ) ,
-                    ),
-                    SizedBox(height: 10,),
-                    Padding(
-                      padding: EdgeInsets.all(10),
-                      child: TextFormField(
-                        controller: deskripsiController,
-                        maxLines: 5,
-                        decoration: InputDecoration(
-                          label: Text("Deskripsi Barang"),
-                          border: OutlineInputBorder()
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 20,),
-                    Padding(
-                      padding: EdgeInsets.all(10),
-                      child: TextFormField(
-                        controller: kategoriController,
-                        maxLines: 5,
-                        decoration: InputDecoration(
-                          label: Text("Kategori Barang"),
-                          border: OutlineInputBorder()
-                        ),
-                      ),
-                    ),
-                    ElevatedButton(
-                      onPressed: (){
-                        if (_formKey.currentState!.validate() == true) {
-                          
-                        }
-                      }, 
-                      child: Text("Simpan Barang")
                     )
                   ],
-                )
-          
-              )
+                ),
+              ),
+              
+              SizedBox(height: 24),
+              
+              // Nama Barang
+              TextFormField(
+                controller: namaBarangController,
+                decoration: InputDecoration(
+                  labelText: "Nama Barang",
+                  prefixIcon: Icon(Icons.shopping_bag),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  filled: true,
+                  fillColor: Colors.grey[50],
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return "Nama barang tidak boleh kosong";
+                  }
+                  return null;
+                },
+              ),
+              
+              SizedBox(height: 16),
+              
+              // Harga dan Stok dalam Row
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: hargaController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: "Harga (Rp)",
+                        prefixIcon: Icon(Icons.attach_money),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        filled: true,
+                        fillColor: Colors.grey[50],
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return "Harga tidak boleh kosong";
+                        }
+                        if (double.tryParse(value) == null) {
+                          return "Harga harus angka";
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  SizedBox(width: 16),
+                  Expanded(
+                    child: TextFormField(
+                      controller: stokController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: "Stok",
+                        prefixIcon: Icon(Icons.inventory),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        filled: true,
+                        fillColor: Colors.grey[50],
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return "Stok tidak boleh kosong";
+                        }
+                        if (int.tryParse(value) == null) {
+                          return "Stok harus angka";
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              
+              SizedBox(height: 16),
+              
+              // Kategori Dropdown
+              DropdownButtonFormField<String>(
+                value: selectedKategori,
+                decoration: InputDecoration(
+                  labelText: "Kategori",
+                  prefixIcon: Icon(Icons.category),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  filled: true,
+                  fillColor: Colors.grey[50],
+                ),
+                items: kategoriList.map((String kategori) {
+                  return DropdownMenuItem<String>(
+                    value: kategori,
+                    child: Text(kategori),
+                  );
+                }).toList(),
+                onChanged: (String? newValue) {
+                  setState(() {
+                    selectedKategori = newValue;
+                    kategoriController.text = newValue ?? "";
+                  });
+                },
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return "Pilih kategori";
+                  }
+                  return null;
+                },
+              ),
+              
+              SizedBox(height: 16),
+              
+              // Deskripsi
+              TextFormField(
+                controller: deskripsiController,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  labelText: "Deskripsi Barang",
+                  alignLabelWithHint: true,
+                  prefixIcon: Padding(
+                    padding: EdgeInsets.only(bottom: 60),
+                    child: Icon(Icons.description),
+                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  filled: true,
+                  fillColor: Colors.grey[50],
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return "Deskripsi tidak boleh kosong";
+                  }
+                  return null;
+                },
+              ),
+              
+              SizedBox(height: 32),
+              
+              // Submit Button
+              SizedBox(
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: isLoading ? null : _simpanBarang,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: isLoading 
+                    ? SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.save),
+                          SizedBox(width: 8),
+                          Text("Simpan Barang", style: TextStyle(fontSize: 16)),
+                        ],
+                      ),
+                ),
+              ),
             ],
-        
-          )
+          ),
         ),
       ),
-      
     );
-
-    
   }
 
-  void pilihGambar(context){
-      showModalBottomSheet(
-      context: context, 
-      builder: (BuildContext bc){
-        return SafeArea(
-          child: 
-            Wrap(
-              children: [
-                ListTile(
-                  leading: Icon(Icons.photo_library),
-                  title: Text("Pilih dari galeri"),
-                  onTap: () async {
-                    final filePicker =  ImagePicker();
-                    final image = await filePicker.pickImage(
-                      source: ImageSource.gallery,
-                      imageQuality: 50,
-                      maxHeight: 200,
-                      maxWidth: 200
-                      );
-
-                      setState(() {
-                        if(image != null){
-                          _image = File(image.path);
-                        }
-                      });
-                      Navigator.of(context).pop();
-                  },
-                ),
-                ListTile(
-                  leading: Icon(Icons.photo_camera),
-                  title: Text("Ambil foto dari kamera"),
-                  onTap: () async{
-                    final filePicker =  ImagePicker();
-                    final image = await filePicker.pickImage(
-                      source: ImageSource.camera,
-                      imageQuality: 50,
-                      );
-
-                      setState(() {
-                        if(image != null){
-                          _image = File(image.path);
-                        }
-                      });
-                      Navigator.of(context).pop();
-                  },
-                )
-              ],
-            )
-          );
+  void _simpanBarang() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() {
+        isLoading = true;
       });
+      
+      try {
+        String response = await barangController.tambahBarang(
+          namaBarangController.text,
+          double.parse(hargaController.text),
+          int.parse(stokController.text),
+          deskripsiController.text,
+          kategoriController.text,
+        );
+        
+        Map<String, dynamic> result = jsonDecode(response);
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message']),
+            backgroundColor: result['status'] == 'success' ? Colors.green : Colors.red,
+          )
+        );
+        
+        if (result['status'] == 'success') {
+          Navigator.pop(context, true); // Return true to indicate data was added
+        }
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error: $e"), backgroundColor: Colors.red)
+        );
+      } finally {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
   }
 }
